@@ -37,6 +37,14 @@ ROWS = [
     ("infancy", "9866", "9866", "cet6 ky toefl", ""),
     ("version", "953", "953", "gk cet4 cet6 ky toefl ielts", ""),
     ("inversion", "10722", "10722", "", ""),
+    ("able", "295", "295", "zk gk", ""),
+    ("disable", "11005", "11005", "cet4 cet6 ky toefl", ""),
+    ("correct", "1580", "1580", "gk cet4 cet6", ""),
+    ("incorrect", "7053", "7053", "gk cet4 cet6", ""),
+    ("appoint", "1272", "1272", "gk cet4 cet6 ky", ""),
+    ("disappoint", "8204", "8204", "gk cet4 cet6 ky", ""),
+    ("justice", "1287", "1287", "gk cet4 cet6 ky toefl ielts", ""),
+    ("injustice", "6053", "6053", "toefl", ""),
 ]
 
 
@@ -78,6 +86,17 @@ class EcdictLexiconTest(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertEqual(self.lex.lookup([word])[word].rank, expected_rank)
                 self.assertFalse(self.is_hard(word))
+
+    def test_denylist_does_not_flip_unrelated_prefixed_words(self):
+        cases = (
+            ("disable", 295),
+            ("incorrect", 1580),
+            ("disappoint", 1272),
+            ("injustice", 1287),
+        )
+        flipped = [word for word, expected_rank in cases
+                   if self.lex.lookup([word])[word].rank != expected_rank]
+        self.assertEqual(flipped, [])
 
     def test_non_compositional_prefix_words_keep_own_rank(self):
         cases = (

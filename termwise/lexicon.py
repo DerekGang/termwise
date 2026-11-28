@@ -11,10 +11,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional, Protocol
 
-# 已核对可组合推导的前缀 + 原形；其余词保守地使用自身词频。
-_COMPOSITIONAL_ROOTS = frozenset({
-    ("un", "use"),
-    ("in", "valid"),
+# 去掉后词根仍成词、意思基本可推的前缀
+_PREFIXES = ("non", "un", "re", "dis", "mis", "in", "im")
+
+# 前缀相同但语义不能由「前缀 + 词根」推出的已核对词：保留自身词频。
+_NON_COMPOSITIONAL_PREFIX_WORDS = frozenset({
+    "recollect",
+    "revery",
+    "recite",
+    "infancy",
+    "inversion",
 })
 
 # ECDICT exchange 字段里表示「本词的变形」的类型码：
@@ -133,20 +139,19 @@ class EcdictLexicon:
         ).fetchone()
 
     def _derived_rank(self, word: str, rank: int) -> int:
+        if word in _NON_COMPOSITIONAL_PREFIX_WORDS:
+            return rank
         # 自身带 gre 标签的词（untoward / remiss / reprove / disabuse）意思不能从
         # 前缀 + 词根推出，不借词根词频，否则永远不会被标注
         row = self._get(word)
         if row and "gre" in (row[4] or "").split():
             return rank
-        for prefix, expected_root in _COMPOSITIONAL_ROOTS:
-            if not word.startswith(prefix):
-                continue
-            root = self.lemma(word[len(prefix):])
-            if root != expected_root:
-                continue
-            row = self._get(root)
-            if row and row[3] and (not rank or row[3] < rank):
-                return row[3]
+        for p in _PREFIXES:
+            root = word[len(p):]
+            if word.startswith(p) and len(root) >= 4:
+                row = self._get(self.lemma(root)) or self._get(root)
+                if row and row[3] and (not rank or row[3] < rank):
+                    return row[3]
         return rank
 
     def _lookup_one(self, form: str) -> Optional[Entry]:
