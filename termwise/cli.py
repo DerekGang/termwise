@@ -35,7 +35,6 @@ from .textproc import strip_ansi
 COMMANDS = {"annotate", "screen", "clip", "lookup", "agent", "history", "codex-hook", "auth",
             "config", "cache", "known", "star", "forget", "import-relingo", "build-db"}
 
-FENCE_RE = re.compile(r"^\s*(```|~~~).*?^\s*\1[^\n]*$", re.S | re.M)
 FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 FENCE_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
 
@@ -268,8 +267,7 @@ def history_path() -> str:
 
 def agent_words(text: str, agent: str, args) -> list[dict]:
     """去掉 fenced 代码块后取生词，并把结果追加到历史文件。"""
-    prose = FENCE_RE.sub("", text)
-    hits = _collect(_annotator(args), prose)
+    hits = _collect(_annotator(args), text)
     words = [json.loads(A.hit_json(h)) for h in hits]
     if words:
         os.makedirs(data_dir(), exist_ok=True)

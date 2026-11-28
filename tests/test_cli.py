@@ -1,5 +1,6 @@
 import argparse
 import csv
+import json
 import os
 import subprocess
 import tempfile
@@ -117,6 +118,13 @@ class FencedCodeTest(unittest.TestCase):
                            input=stdin, capture_output=True, text=True, env=self.env, check=True)
         return r.stdout
 
+    def _agent(self, text):
+        r = subprocess.run(
+            [TW, "agent", "--format", "json", "--name", "test",
+             "-s", "local", "--color", "never"],
+            input=text, capture_output=True, text=True, env=self.env, check=True)
+        return [w["lemma"] for w in json.loads(r.stdout)["words"]]
+
     def test_list_skips_fenced_code(self):
         text = ("ephemeral outside\n```python\nserendipity inside\n```\n"
                 "~~~text\nserendipity tilde\n~~~\n")
@@ -152,3 +160,20 @@ class FencedCodeTest(unittest.TestCase):
         text = "plain\n```ephemeral```\nserendipity in prose\n"
         out = self._tw(stdin=text)
         self.assertIn("↳ serendipity", out)
+
+    def test_agent_skips_a_nested_fence(self):
+        text = ("ephemeral outside\n````markdown\n```python\n"
+                "serendipity inside\n```\n````\n")
+        self.assertEqual(self._agent(text), ["ephemeral"])
+
+    def test_agent_does_not_close_on_a_backtick_info_line(self):
+        text = "ephemeral outside\n```\n```python\nserendipity inside\n```\n"
+        self.assertEqual(self._agent(text), ["ephemeral"])
+
+    def test_agent_hides_an_unclosed_fence(self):
+        text = "ephemeral outside\n```\nserendipity inside\n"
+        self.assertEqual(self._agent(text), ["ephemeral"])
+
+    def test_agent_returns_prose_after_the_fence(self):
+        text = "````\n```\nserendipity inside\n```\n````\nephemeral outside\n"
+        self.assertEqual(self._agent(text), ["ephemeral"])
