@@ -215,13 +215,19 @@ def cmd_lookup(args):
         e = local.lookup([n]).get(n) if local else None
         is_remote = not isinstance(ann.lex, EcdictLexicon)
         remote = ann.lex.lookup([n]).get(n) if is_remote else None
-        if not e and not remote:
+        negative = bool(getattr(ann.lex, "was_negative", lambda _: False)(n)) if is_remote else False
+        if not e and not remote and not negative:
             print(f"{w}: 未收录")
             continue
         base = remote or e
+        if base is None:
+            print(f"{w}  Relingo：不是生词（低于级别或已掌握）")
+            continue
         state = "★生词本" if store.is_star(n, base.word) else "已掌握" if store.is_known(n, base.word) else ""
         if is_remote:
-            if remote is None:
+            if negative and remote is None:
+                src = "Relingo：不是生词（低于级别或已掌握）"
+            elif remote is None:
                 src = "Relingo：状态未知（没有返回判定）"
             elif remote.source != "relingo":
                 # 请求失败后的本地兜底（hard=None）或本地术语补充（hard=True）都不能冒充 Relingo 判定（#18）。

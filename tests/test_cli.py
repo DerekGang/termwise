@@ -132,3 +132,20 @@ class LookupFallbackTest(unittest.TestCase):
             rc, out, _ = self._run(d, {"words": [{"word": "ephemeral", "mastered": True}]})
         self.assertEqual(rc, 0)
         self.assertIn("Relingo：不是生词", out)
+
+    def test_empty_words_is_a_successful_negative(self):
+        with tempfile.TemporaryDirectory() as d:
+            rc, out, err = self._run(d, {"words": []})
+        self.assertEqual(rc, 0)
+        self.assertEqual(err, "")
+        self.assertIn("Relingo：不是生词", out)
+        self.assertNotIn("状态未知", out)
+
+    def test_cached_empty_words_remains_a_successful_negative(self):
+        with tempfile.TemporaryDirectory() as d:
+            first = self._run(d, {"words": []})
+            second = self._run(d, AssertionError("cache miss"))
+        for rc, out in (first[:2], second[:2]):
+            self.assertEqual(rc, 0)
+            self.assertIn("Relingo：不是生词", out)
+            self.assertNotIn("状态未知", out)
