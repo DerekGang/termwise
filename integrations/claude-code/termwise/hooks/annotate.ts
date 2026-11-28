@@ -16,12 +16,12 @@ function mergeRanges(ranges: Range[]): Range[] {
 
 /** Fenced code blocks opened by at least three backticks or tildes. */
 function fencedCodeRanges(text: string): Range[] {
-  const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? []
+  const lines = text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) ?? []
   const ranges: Range[] = []
   let offset = 0
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
-    const content = line.replace(/\n$/, '')
+    const content = line.replace(/(?:\r\n|\r|\n)$/, '')
     const open = /^ {0,3}(`{3,}|~{3,})/.exec(content)
     if (!open || (open[1]![0] === '`' && content.slice(open[0].length).includes('`'))) {
       offset += line.length
@@ -33,7 +33,9 @@ function fencedCodeRanges(text: string): Range[] {
     let end = text.length
     let next = offset + line.length
     for (let j = i + 1; j < lines.length; j++) {
-      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(lines[j]!.replace(/\n$/, ''))
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(
+        lines[j]!.replace(/(?:\r\n|\r|\n)$/, ''),
+      )
       next += lines[j]!.length
       if (close && close[1]![0] === marker && close[1]!.length >= width) {
         end = next
@@ -64,7 +66,13 @@ function inlineCodeRanges(text: string, fenced: Range[]): Range[] {
     while (text[openEnd] === '`') openEnd++
     const width = openEnd - i
     let close = -1
-    for (let j = openEnd; j < text.length && text[j] !== '\n';) {
+    for (let j = openEnd; j < text.length;) {
+      if (inside(fenced, j)) break
+      if (text[j] === '\r' || text[j] === '\n') {
+        let next = j + (text[j] === '\r' && text[j + 1] === '\n' ? 2 : 1)
+        while (text[next] === ' ' || text[next] === '\t') next++
+        if (next >= text.length || text[next] === '\r' || text[next] === '\n') break
+      }
       if (text[j] !== '`') {
         j++
         continue
