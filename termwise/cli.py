@@ -36,8 +36,8 @@ COMMANDS = {"annotate", "screen", "clip", "lookup", "agent", "history", "codex-h
             "config", "cache", "known", "star", "forget", "import-relingo", "build-db"}
 
 FENCE_RE = re.compile(r"^\s*(```|~~~).*?^\s*\1[^\n]*$", re.S | re.M)
-# 流式入口逐行维护围栏状态：``` 或 ~~~（至少三个）开一个围栏，同字符且不短于开启标记、后面只有空白的行关掉它。
-FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+FENCE_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
 
 
 def _add_view_opts(p: argparse.ArgumentParser):
@@ -102,23 +102,31 @@ def _print_list(hits: list[A.Hit], color: bool, phonetic: bool):
             print(f"{star}{head}  {ph}{e.translation}")
 
 
-def _fence_after(line: str, fence: str | None) -> str | None:
-    """这一行之后仍打开的围栏；围栏外的 ``` / ~~~ 行打开它，同字符、不短于开启标记且后面只有空白的行关掉。"""
-    m = FENCE_LINE_RE.match(line)
-    if m is None:
-        return fence
-    mark, rest = m.group(1), m.group(2)
+def _fence_line(line: str, fence: str | None) -> tuple[bool, str | None]:
+    """Return whether this line belongs to a fence and the fence state after it."""
+    line = line.rstrip("\r")
     if fence is None:
-        return mark
-    if mark[0] == fence[0] and len(mark) >= len(fence) and not rest.strip():
-        return None
-    return fence
+        m = FENCE_OPEN_RE.match(line)
+        if m is None:
+            return False, None
+        mark, rest = m.group(1), m.group(2)
+        if mark[0] == "`" and "`" in rest:
+            return False, None
+        return True, mark
+    m = FENCE_CLOSE_RE.match(line)
+    if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+        return True, None
+    return True, fence
 
 
 def _collect(ann: A.Annotator, text: str) -> list[A.Hit]:
     ann.once = True
-    # 与 agent_words 一样先去掉围栏代码块：--list 只查块外的词（#8）。
-    lines = [strip_ansi(l) for l in FENCE_RE.sub("", text).splitlines()]
+    lines = []
+    fence = None
+    for raw in text.splitlines():
+        plain = strip_ansi(raw)
+        is_code, fence = _fence_line(plain, fence)
+        lines.append(" " * len(plain) if is_code else plain)
     ann.prefetch(lines)
     return [h for l in lines for h in ann.hits(l)]
 
@@ -203,10 +211,8 @@ def cmd_annotate(args):
                 plains = [strip_ansi(b) for b in bodies]
                 code = []
                 for plain in plains:
-                    delim = FENCE_LINE_RE.match(plain) is not None
-                    code.append(fence is not None or delim)
-                    if delim:
-                        fence = _fence_after(plain, fence)
+                    is_code, fence = _fence_line(plain, fence)
+                    code.append(is_code)
                 # 围栏行与块内行原样透传、不加注脚；预取也用等长空白，免得把代码里的词发给 Relingo。
                 ann.prefetch([p if not c else " " * len(p) for p, c in zip(plains, code)])
                 for raw, body, plain, is_code in zip(batch, bodies, plains, code):

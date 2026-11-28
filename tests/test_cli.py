@@ -140,3 +140,15 @@ class FencedCodeTest(unittest.TestCase):
         out = self._tw(path)
         self.assertNotIn("↳ serendipity", out)
         self.assertIn("↳ ephemeral", out)
+
+    def test_list_honors_the_opening_fence_width(self):
+        text = ("ephemeral outside\n````markdown\n```python\n"
+                "serendipity inside\n```\n````\n")
+        out = self._tw("--list", stdin=text)
+        self.assertIn("ephemeral", out)
+        self.assertNotIn("serendipity", out)
+
+    def test_one_line_backtick_span_does_not_open_a_fence(self):
+        text = "plain\n```ephemeral```\nserendipity in prose\n"
+        out = self._tw(stdin=text)
+        self.assertIn("↳ serendipity", out)
