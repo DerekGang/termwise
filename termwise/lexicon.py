@@ -46,6 +46,19 @@ def _short(sense: str, n: int = 3) -> str:
     return "，".join(p for p in parts[:n] if p)
 
 
+_HAN_TERM_RE = re.compile(r"[\u3400-\u9fff]{2,}")
+
+
+def _form_matches_lemma(base_raw: str, form_raw: str) -> bool:
+    """Whether the form's general translation shares a sense with the lemma."""
+    base_terms = set(_HAN_TERM_RE.findall(base_raw))
+    if not base_terms:
+        return False
+    form_lines = [l.strip() for l in form_raw.replace("\\n", "\n").splitlines() if l.strip()]
+    general = [l for l in form_lines if not l.startswith("[")]
+    return any(term in base_terms for line in general for term in _HAN_TERM_RE.findall(line))
+
+
 def _pick_translation(
     raw: str, code_mode: bool = True, width: int = 40, fallback_tech_raw: str = ""
 ) -> str:
@@ -168,7 +181,11 @@ class EcdictLexicon:
                 # 原形没词频时退回词形本身的词频
                 rank = form_row[3] if form_row else 0
             rank = self._derived_rank(word, rank)
-            fallback_tech_raw = form_row[2] if base_row and form_row and base != form else ""
+            fallback_tech_raw = (
+                form_row[2]
+                if base_row and form_row and base != form and _form_matches_lemma(base_row[2], form_row[2])
+                else ""
+            )
             entry = Entry(
                 word,
                 phonetic or "",

@@ -35,6 +35,17 @@ ROWS = [
         "i:axing/s:axes/3:axes/p:axed/d:axed",
     ),
     ("axes", "pl. 斧头, 轴, 轴线\\n[计] 坐标轴", "0", "0", "", "0:ax/1:s3"),
+    ("amp", "n. 安培", "6320", "6320", "", "s:amps"),
+    ("amps", "[计] 高级移动电话业务", "0", "0", "", "0:amp"),
+    ("eat", "v. 吃, 腐蚀", "543", "543", "zk gk", "p:ate"),
+    (
+        "ate",
+        "eat的过去式\\n[计] 自动测试设备, 自动测试执行程序",
+        "0",
+        "0",
+        "",
+        "0:eat",
+    ),
 ]
 
 
@@ -88,6 +99,14 @@ class EcdictLexiconTest(unittest.TestCase):
         self.assertEqual(axing.word, "ax")
         self.assertEqual(axing.rank, 11322)
         self.assertNotIn("[计]", axing.translation)
+
+    def test_unrelated_form_homographs_do_not_add_computer_senses(self):
+        for form, lemma, general in (("amps", "amp", "安培"), ("ate", "eat", "吃")):
+            with self.subTest(form=form):
+                entry = self.lex.lookup([form])[form]
+                self.assertEqual(entry.word, lemma)
+                self.assertIn(general, entry.translation)
+                self.assertNotIn("[计]", entry.translation)
 
     def test_all_annotates_every_occurrence_on_one_line(self):
         # --all：同一行重复出现的生词也要逐个标注，不再按 lemma 逐行去重
