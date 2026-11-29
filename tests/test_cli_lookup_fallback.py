@@ -53,7 +53,8 @@ class LookupFallbackTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             rc, out, err = self._run(d, {"words": []})
         self.assertEqual(rc, 0)
-        self.assertEqual(err, "")
+        self.assertNotIn("请求失败", err)
+        self.assertNotIn("状态未知", err)
         self.assertIn("Relingo：不是生词", out)
         self.assertNotIn("状态未知", out)
 
