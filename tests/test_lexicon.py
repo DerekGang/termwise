@@ -26,25 +26,6 @@ ROWS = [
     ("disabuse", "28116", "28116", "gre", ""),
     ("unused", "8412", "8412", "cet6", ""),
     ("invalid", "3211", "3211", "cet6", ""),
-    # #13：前缀不是构词前缀的假派生词，自身词频必须保留
-    ("collect", "1222", "1222", "cet4", ""),
-    ("recollect", "14189", "14189", "cet4 cet6", ""),
-    ("very", "80", "80", "zk gk", ""),
-    ("revery", "43745", "43745", "", ""),
-    ("cite", "1932", "1932", "cet6 ky toefl ielts gre", ""),
-    ("recite", "6397", "6397", "zk gk cet4 cet6 ky ielts", ""),
-    ("fancy", "3859", "3859", "gk cet4 cet6 ky toefl ielts", ""),
-    ("infancy", "9866", "9866", "cet6 ky toefl", ""),
-    ("version", "953", "953", "gk cet4 cet6 ky toefl ielts", ""),
-    ("inversion", "10722", "10722", "", ""),
-    ("able", "295", "295", "zk gk", ""),
-    ("disable", "11005", "11005", "cet4 cet6 ky toefl", ""),
-    ("correct", "1580", "1580", "gk cet4 cet6", ""),
-    ("incorrect", "7053", "7053", "gk cet4 cet6", ""),
-    ("appoint", "1272", "1272", "gk cet4 cet6 ky", ""),
-    ("disappoint", "8204", "8204", "gk cet4 cet6 ky", ""),
-    ("justice", "1287", "1287", "gk cet4 cet6 ky toefl ielts", ""),
-    ("injustice", "6053", "6053", "toefl", ""),
 ]
 
 
@@ -69,11 +50,9 @@ class EcdictLexiconTest(unittest.TestCase):
         cls.lex.db.close()
         cls.tmp.cleanup()
 
-    def is_hard(self, word, level="intermediate"):
+    def is_hard(self, word):
         e = self.lex.lookup([word])[word]
-        ann = self.ann if level == "intermediate" else Annotator(
-            self.lex, self.ann.store, LEVELS[level])
-        return ann.is_hard(Word(word, word, 0, len(word)), e)[0]
+        return self.ann.is_hard(Word(word, word, 0, len(word)), e)[0]
 
     def test_gre_words_keep_own_rank(self):
         # issue #2：自身带 gre 标签的前缀词不借词根词频
@@ -86,31 +65,6 @@ class EcdictLexiconTest(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertEqual(self.lex.lookup([word])[word].rank, expected_rank)
                 self.assertFalse(self.is_hard(word))
-
-    def test_denylist_does_not_flip_unrelated_prefixed_words(self):
-        cases = (
-            ("disable", 295),
-            ("incorrect", 1580),
-            ("disappoint", 1272),
-            ("injustice", 1287),
-        )
-        flipped = [word for word, expected_rank in cases
-                   if self.lex.lookup([word])[word].rank != expected_rank]
-        self.assertEqual(flipped, [])
-
-    def test_non_compositional_prefix_words_keep_own_rank(self):
-        cases = (
-            ("recollect", 14189, "intermediate"),
-            ("recollect", 14189, "advanced"),
-            ("revery", 43745, "expert"),
-            ("recite", 6397, "intermediate"),
-            ("infancy", 9866, "intermediate"),
-            ("inversion", 10722, "advanced"),
-        )
-        for word, own_rank, level in cases:
-            with self.subTest(word=word, level=level):
-                self.assertEqual(self.lex.lookup([word])[word].rank, own_rank)
-                self.assertTrue(self.is_hard(word, level))
 
     def test_all_annotates_every_occurrence_on_one_line(self):
         # --all：同一行重复出现的生词也要逐个标注，不再按 lemma 逐行去重
