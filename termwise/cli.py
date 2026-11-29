@@ -195,11 +195,14 @@ def cmd_annotate(args):
     color = _color(args)
     files = args.files or ["-"]
     if args.list:
-        return _print_list(_collect(ann, _read_all(files)), color, args.phonetic)
+        hits = []
+        for f in files:
+            hits.extend(_collect(ann, _read_all([f])))
+        return _print_list(hits, color, args.phonetic)
     sys.stdout.reconfigure(line_buffering=True, errors="surrogateescape")
     dangling = False  # 上一次输出是否停在行中（原行末尾无换行且没有注脚）
-    fence = None      # 流式输入里仍打开的围栏，跨 batch 保留（#8）
     for f in files:
+        fence = None  # 流式输入里仍打开的围栏，跨 batch 保留（#8）；文件之间是独立文档
         if dangling:  # 前一个文件末行无换行时补一个，免得和下一个文件首行粘连
             sys.stdout.write("\n")
             dangling = False

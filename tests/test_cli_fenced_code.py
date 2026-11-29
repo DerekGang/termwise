@@ -67,6 +67,20 @@ class FencedCodeTest(unittest.TestCase):
         self.assertNotIn("↳ serendipity", out)
         self.assertIn("↳ ephemeral", out)
 
+    def test_fence_does_not_cross_a_file_boundary(self):
+        a = os.path.join(self.tmp.name, "unclosed.md")
+        b = os.path.join(self.tmp.name, "outside.md")
+        with open(a, "w", encoding="utf-8") as f:
+            f.write("```\nserendipity inside\n")
+        with open(b, "w", encoding="utf-8") as f:
+            f.write("ephemeral outside\n")
+        out = self._tw(a, b)
+        self.assertNotIn("↳ serendipity", out)
+        self.assertIn("↳ ephemeral", out)
+        listed = self._tw("--list", a, b)
+        self.assertNotIn("serendipity", listed)
+        self.assertIn("ephemeral", listed)
+
     def test_list_honors_the_opening_fence_width(self):
         text = ("ephemeral outside\n````markdown\n```python\n"
                 "serendipity inside\n```\n````\n")
