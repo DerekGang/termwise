@@ -234,9 +234,9 @@ def cmd_lookup(args):
             elif remote is None:
                 src = "Relingo：状态未知（没有返回判定）"
             elif remote.source != "relingo":
-                # 请求失败后的本地兜底（hard=None）或本地术语补充（hard=True）都不能冒充 Relingo 判定（#18）。
+                # 本地兜底来自请求失败（hard=None），术语补充来自 Relingo 的成功负判定（hard=True）。
                 src = ("Relingo：状态未知（本次请求失败，已用本地词库）" if remote.hard is None
-                       else "Relingo：未查询（本地术语补充）")
+                       else "Relingo：未收录（本地术语补充）")
             elif remote.hard:
                 src = f"Relingo：{'★' if remote.starred else ''}生词 {remote.translation}"
             else:

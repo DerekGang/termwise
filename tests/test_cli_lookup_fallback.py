@@ -14,12 +14,13 @@ from termwise.lexicon import build_db
 class LookupFallbackTest(unittest.TestCase):
     """#18：Relingo 请求失败时不能把本地兜底当成「不是生词」。"""
 
-    def _run(self, d, response):
+    def _run(self, d, response, word="ephemeral"):
         csv_path = os.path.join(d, "ecdict.csv")
         with open(csv_path, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
             w.writerow(["word", "phonetic", "translation", "bnc", "frq", "tag", "exchange"])
             w.writerow(["ephemeral", "ih-fem-er-uhl", "adj. 短暂", "12000", "12000", "gre", ""])
+            w.writerow(["idempotent", "", "[计] 幂等的", "0", "0", "", ""])
         data = os.path.join(d, "data")
         build_db(csv_path, os.path.join(data, "ecdict.db"))
         env = {"TW_DATA": data, "TW_CONFIG": os.path.join(d, "missing.toml")}
@@ -31,7 +32,7 @@ class LookupFallbackTest(unittest.TestCase):
              call, \
              mock.patch.dict(os.environ, env, clear=False), \
              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = cli.main(["lookup", "-s", "relingo", "--color", "never", "ephemeral"])
+            rc = cli.main(["lookup", "-s", "relingo", "--color", "never", word])
         return rc, out.getvalue(), err.getvalue()
 
     def test_failed_request_reports_unknown_not_not_a_word(self):
@@ -89,6 +90,15 @@ class LookupFallbackTest(unittest.TestCase):
         self.assertIn("Relingo：状态未知（本次请求失败）", out.getvalue())
         self.assertNotIn("未收录", out.getvalue())
         self.assertNotIn("Relingo：不是生词", out.getvalue())
+
+    def test_local_jargon_reports_a_successful_relingo_negative(self):
+        with tempfile.TemporaryDirectory() as d:
+            first = self._run(d, {"words": []}, word="idempotent")
+            cached = self._run(d, AssertionError("cache miss"), word="idempotent")
+        for rc, out, _ in (first, cached):
+            self.assertEqual(rc, 0)
+            self.assertIn("Relingo：未收录（本地术语补充）", out)
+            self.assertIn("本地：[计] 幂等的", out)
 
 
 if __name__ == "__main__":
