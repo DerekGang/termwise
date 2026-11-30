@@ -110,6 +110,20 @@ class FencedCodeTest(unittest.TestCase):
         text = "````\n```\nserendipity inside\n```\n````\nephemeral outside\n"
         self.assertEqual(self._agent(text), ["ephemeral"])
 
+    def test_all_cli_paths_skip_fences_indented_inside_lists(self):
+        for indent in ("    ", "        ", "\t"):
+            with self.subTest(indent=indent):
+                text = (f"- Item\n{indent}```python\n{indent}    ```\n\n"
+                        f"{indent}serendipity inside\n{indent}```\nephemeral outside\n")
+                self.assertEqual(self._agent(text), ["ephemeral"])
+                listed = self._tw("--list", stdin=text)
+                self.assertNotIn("serendipity", listed)
+                self.assertIn("ephemeral", listed)
+                piped = self._tw(stdin=text)
+                self.assertIn(f"{indent}serendipity inside", piped)
+                self.assertNotIn("↳ serendipity", piped)
+                self.assertIn("↳ ephemeral", piped)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,8 +35,8 @@ from .textproc import strip_ansi
 COMMANDS = {"annotate", "screen", "clip", "lookup", "agent", "history", "codex-hook", "auth",
             "config", "cache", "known", "star", "forget", "import-relingo", "build-db"}
 
-FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-FENCE_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
+FENCE_OPEN_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})(.*)$")
+FENCE_CLOSE_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*$")
 
 
 def _add_view_opts(p: argparse.ArgumentParser):
@@ -101,20 +101,24 @@ def _print_list(hits: list[A.Hit], color: bool, phonetic: bool):
             print(f"{star}{head}  {ph}{e.translation}")
 
 
-def _fence_line(line: str, fence: str | None) -> tuple[bool, str | None]:
+def _fence_line(line: str, fence: tuple[str, int] | None) -> tuple[bool, tuple[str, int] | None]:
     """Return whether this line belongs to a fence and the fence state after it."""
     line = line.rstrip("\r")
     if fence is None:
         m = FENCE_OPEN_RE.match(line)
         if m is None:
             return False, None
-        mark, rest = m.group(1), m.group(2)
+        indent, mark, rest = m.groups()
         if mark[0] == "`" and "`" in rest:
             return False, None
-        return True, mark
+        return True, (mark, len(indent.expandtabs(4)))
+    mark, open_indent = fence
     m = FENCE_CLOSE_RE.match(line)
-    if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
-        return True, None
+    if m:
+        indent, close = m.groups()
+        # List-contained fences may be indented. A deeper run can be part of their code.
+        if len(indent.expandtabs(4)) <= max(3, open_indent) and close[0] == mark[0] and len(close) >= len(mark):
+            return True, None
     return True, fence
 
 
