@@ -47,6 +47,7 @@ def _short(sense: str, n: int = 3) -> str:
 
 
 _HAN_TERM_RE = re.compile(r"[\u3400-\u9fff]{2,}")
+_COMPUTER_SENSE_RE = re.compile(r"\[计\](\s*)([^；;\n]+)")
 
 
 def _form_matches_lemma(base_raw: str, form_raw: str) -> bool:
@@ -57,6 +58,15 @@ def _form_matches_lemma(base_raw: str, form_raw: str) -> bool:
     form_lines = [l.strip() for l in form_raw.replace("\\n", "\n").splitlines() if l.strip()]
     general = [l for l in form_lines if not l.startswith("[")]
     return any(term in base_terms for line in general for term in _HAN_TERM_RE.findall(line))
+
+
+def _computer_sense(line: str) -> Optional[str]:
+    """Extract a [计] sense even when the line starts with a part of speech."""
+    match = _COMPUTER_SENSE_RE.search(line)
+    if not match:
+        return None
+    gap, sense = match.group(1), match.group(2).strip()
+    return f"[计]{gap}{sense}" if sense else None
 
 
 def _pick_translation(
@@ -74,12 +84,15 @@ def _pick_translation(
     chosen = "；".join(_short(l, 2 if len(general) > 1 else 3) for l in general[:2]) if general \
         else (lines[0] if lines else "")
     if code_mode:
-        tech = next((l for l in lines if l.startswith("[计]")), None)
+        tech = next((sense for line in lines if (sense := _computer_sense(line))), None)
         if tech is None and fallback_tech_raw:
             fallback_lines = [
                 l.strip() for l in fallback_tech_raw.replace("\\n", "\n").splitlines() if l.strip()
             ]
-            tech = next((l for l in fallback_lines if l.startswith("[计]")), None)
+            tech = next(
+                (sense for line in fallback_lines if (sense := _computer_sense(line))),
+                None,
+            )
         if tech and tech not in chosen:
             chosen = f"{chosen}｜{_short(tech, 2)}" if general else tech
     chosen = re.sub(r"\s+", " ", chosen)

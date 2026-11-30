@@ -37,6 +37,32 @@ ROWS = [
     ("axes", "pl. 斧头, 轴, 轴线\\n[计] 坐标轴", "0", "0", "", "0:ax/1:s3"),
     ("amp", "n. 安培", "6320", "6320", "", "s:amps"),
     ("amps", "[计] 高级移动电话业务", "0", "0", "", "0:amp"),
+    ("portal", "n. 入口, 大门\\na. 肝门的", "9282", "9221", "", "s:portals"),
+    (
+        "portals",
+        "n. [计]门户网站；入口；大门（portal的复数）",
+        "0",
+        "0",
+        "",
+        "0:portal/1:s",
+    ),
+    (
+        "assist",
+        "n. 帮助, 协助\\nvt. 帮助, 促进\\nvi. 协助, 参加",
+        "2162",
+        "2475",
+        "gk cet4 cet6 ky toefl",
+        "d:assisted/i:assisting/p:assisted/3:assists",
+    ),
+    (
+        "assisted",
+        "a. [计]辅助的\\n"
+        "v. 帮助, 促进( assist的过去式和过去分词 ); 为…的助手; 为…当帮手; 辅助",
+        "16664",
+        "13132",
+        "",
+        "0:assist/1:dp/d:assisted/p:assisted",
+    ),
     ("eat", "v. 吃, 腐蚀", "543", "543", "zk gk", "p:ate"),
     (
         "ate",
@@ -107,6 +133,16 @@ class EcdictLexiconTest(unittest.TestCase):
                 self.assertEqual(entry.word, lemma)
                 self.assertIn(general, entry.translation)
                 self.assertNotIn("[计]", entry.translation)
+
+    def test_embedded_form_only_computer_senses(self):
+        for form, lemma, term in (
+            ("portals", "portal", "[计]门户网站"),
+            ("assisted", "assist", "[计]辅助的"),
+        ):
+            with self.subTest(form=form):
+                entry = self.lex.lookup([form])[form]
+                self.assertEqual(entry.word, lemma)
+                self.assertIn(term, entry.translation)
 
     def test_all_annotates_every_occurrence_on_one_line(self):
         # --all：同一行重复出现的生词也要逐个标注，不再按 lemma 逐行去重
