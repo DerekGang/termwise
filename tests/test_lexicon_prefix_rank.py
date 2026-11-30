@@ -37,6 +37,13 @@ ROWS = [
     ("disable", "11005", "11005", "cet4 cet6 ky toefl", ""),
     ("correct", "1580", "1580", "gk cet4 cet6", ""),
     ("incorrect", "7053", "7053", "gk cet4 cet6", ""),
+    ("current", "755", "652", "cet4 cet6 ky toefl ielts", "s:currents"),
+    ("recurrent", "7228", "11386", "ky", ""),
+    ("sure", "386", "347", "zk gk", "t:surest/r:surer"),
+    ("insure", "5378", "6180", "gk cet4 cet6 ky ielts",
+     "d:insured/p:insured/i:insuring/3:insures/s:insures"),
+    ("die", "443", "403", "zk gk", "p:died/d:died/i:dying/3:dies/s:dies"),
+    ("indies", "6196", "0", "", "s:indies/0:indies/1:s"),
     ("appoint", "1272", "1272", "gk cet4 cet6 ky", ""),
     ("disappoint", "8204", "8204", "gk cet4 cet6 ky", ""),
     ("justice", "1287", "1287", "gk cet4 cet6 ky toefl ielts", ""),
@@ -71,16 +78,18 @@ class PrefixRankTest(unittest.TestCase):
             self.lex, self.ann.store, LEVELS[level])
         return ann.is_hard(Word(word, word, 0, len(word)), entry)[0]
 
-    def test_denylist_does_not_flip_unrelated_prefixed_words(self):
+    def test_audited_compositional_derivations_use_root_rank(self):
         cases = (
+            ("unused", 87),
+            ("invalid", 2100),
             ("disable", 295),
             ("incorrect", 1580),
-            ("disappoint", 1272),
             ("injustice", 1287),
         )
-        flipped = [word for word, expected_rank in cases
-                   if self.lex.lookup([word])[word].rank != expected_rank]
-        self.assertEqual(flipped, [])
+        for word, expected_rank in cases:
+            with self.subTest(word=word):
+                self.assertEqual(self.lex.lookup([word])[word].rank, expected_rank)
+                self.assertFalse(self.is_hard(word))
 
     def test_non_compositional_prefix_words_keep_own_rank(self):
         cases = (
@@ -90,11 +99,16 @@ class PrefixRankTest(unittest.TestCase):
             ("recite", 6397, "intermediate"),
             ("infancy", 9866, "intermediate"),
             ("inversion", 10722, "advanced"),
+            ("recurrent", 7228, "intermediate"),
+            ("insure", 5378, "basic"),
+            ("indies", 6196, "intermediate"),
+            ("disappoint", 8204, "basic"),
         )
         for word, own_rank, level in cases:
             with self.subTest(word=word, level=level):
                 self.assertEqual(self.lex.lookup([word])[word].rank, own_rank)
-                self.assertTrue(self.is_hard(word, level))
+                expected = own_rank > LEVELS[level]
+                self.assertEqual(self.is_hard(word, level), expected)
 
 
 if __name__ == "__main__":
