@@ -216,8 +216,12 @@ def cmd_lookup(args):
         is_remote = not isinstance(ann.lex, EcdictLexicon)
         remote = ann.lex.lookup([n]).get(n) if is_remote else None
         negative = bool(getattr(ann.lex, "was_negative", lambda _: False)(n)) if is_remote else False
+        unknown = bool(getattr(ann.lex, "was_unknown", lambda _: False)(n)) if is_remote else False
         if not e and not remote and not negative:
-            print(f"{w}: 未收录")
+            if unknown:
+                print(f"{w}  Relingo：状态未知（本次请求失败）")
+            else:
+                print(f"{w}: 未收录")
             continue
         base = remote or e
         if base is None:

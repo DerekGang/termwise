@@ -322,6 +322,7 @@ class RelingoLexicon:
         self._account_key_ready = bool(self._account_key)
         self.mem: dict[str, Optional[Entry]] = {}
         self._negative: set[str] = set()
+        self._unknown: set[str] = set()
         self.warned: set[str] = set()
         self.stats = {"requests": 0, "cached": 0, "fallback": 0}
 
@@ -371,6 +372,7 @@ class RelingoLexicon:
                             rows[w] = item
             for w, item in rows.items():
                 self.mem[w] = self._entry(w, json.loads(item) if item else None)
+                self._unknown.discard(w)
                 if item is None:
                     self._negative.add(w)
                 else:
@@ -395,6 +397,10 @@ class RelingoLexicon:
     def was_negative(self, word: str) -> bool:
         """Whether the most recent lookup got a successful server-side negative."""
         return word in self._negative
+
+    def was_unknown(self, word: str) -> bool:
+        """Whether the most recent lookup failed before Relingo could decide."""
+        return word in self._unknown
 
     def _local_jargon(self, words: list[str]) -> dict[str, Entry]:
         """Relingo 不收录的计算机术语（如 idempotent）：本地无词频、无考试标签、只有 [计] 义项。
@@ -474,6 +480,7 @@ class RelingoLexicon:
             for w in chunk:
                 it = items.get(w)
                 self.mem[w] = self._entry(w, it)
+                self._unknown.discard(w)
                 if it is None:
                     self._negative.add(w)
                 else:
@@ -491,6 +498,7 @@ class RelingoLexicon:
         for w in words:
             self.mem[w] = local.get(w)  # 只放内存，不写缓存
             self._negative.discard(w)
+            self._unknown.add(w)
 
     def user_info(self) -> dict:
         return self.client.call("getUserInfo", {})

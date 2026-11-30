@@ -67,6 +67,29 @@ class LookupFallbackTest(unittest.TestCase):
             self.assertIn("Relingo：不是生词", out)
             self.assertNotIn("状态未知", out)
 
+    def test_failed_request_without_local_dictionary_reports_unknown(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = os.path.join(d, "data")
+            config = os.path.join(d, "config.toml")
+            with open(config, "w", encoding="utf-8") as f:
+                f.write("[relingo]\nonly_dictionary_words = false\n")
+            env = {"TW_DATA": data, "TW_CONFIG": config}
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(R, "get_token", return_value=None), \
+                 mock.patch.object(R.Client, "available", return_value=(True, "")), \
+                 mock.patch.object(
+                     R.Client, "call",
+                     side_effect=R.RelingoError("mock offline", transient=True),
+                 ), \
+                 mock.patch.dict(os.environ, env, clear=False), \
+                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = cli.main(["lookup", "-s", "relingo", "--color", "never", "ephemeral"])
+        self.assertEqual(rc, 0)
+        self.assertIn("请求失败", err.getvalue())
+        self.assertIn("Relingo：状态未知（本次请求失败）", out.getvalue())
+        self.assertNotIn("未收录", out.getvalue())
+        self.assertNotIn("Relingo：不是生词", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
