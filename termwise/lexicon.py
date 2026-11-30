@@ -62,6 +62,8 @@ def _form_matches_lemma(base_raw: str, form_raw: str) -> bool:
 
 def _computer_sense(line: str) -> Optional[str]:
     """Extract a [计] sense even when the line starts with a part of speech."""
+    if line.startswith("[计]") and line[3:].strip():
+        return line
     match = _COMPUTER_SENSE_RE.search(line)
     if not match:
         return None

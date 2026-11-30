@@ -64,6 +64,7 @@ ROWS = [
         "0:assist/1:dp/d:assisted/p:assisted",
     ),
     ("eat", "v. 吃, 腐蚀", "543", "543", "zk gk", "p:ate"),
+    ("node", "n. 节, 结节, 瘤\\n[计] 节点; 结点", "4000", "4000", "", "s:nodes"),
     (
         "ate",
         "eat的过去式\\n[计] 自动测试设备, 自动测试执行程序",
@@ -142,7 +143,15 @@ class EcdictLexiconTest(unittest.TestCase):
             with self.subTest(form=form):
                 entry = self.lex.lookup([form])[form]
                 self.assertEqual(entry.word, lemma)
-                self.assertIn(term, entry.translation)
+                self.assertEqual(entry.translation.split("｜")[-1], term)
+
+    def test_dedicated_computer_line_keeps_two_meanings(self):
+        entries = self.lex.lookup(["node", "nodes"])
+        for form in ("node", "nodes"):
+            with self.subTest(form=form):
+                entry = entries[form]
+                self.assertEqual(entry.word, "node")
+                self.assertTrue(entry.translation.endswith("[计] 节点，结点"), entry.translation)
 
     def test_all_annotates_every_occurrence_on_one_line(self):
         # --all：同一行重复出现的生词也要逐个标注，不再按 lemma 逐行去重
