@@ -48,6 +48,14 @@ ROWS = [
     ("disappoint", "8204", "8204", "gk cet4 cet6 ky", ""),
     ("justice", "1287", "1287", "gk cet4 cet6 ky toefl ielts", ""),
     ("injustice", "6053", "6053", "toefl", ""),
+    ("name", "271", "271", "zk gk", ""),
+    ("rename", "8668", "8668", "", ""),
+    ("load", "2212", "2212", "gk cet4 cet6 ky toefl", ""),
+    ("reload", "16397", "16397", "", ""),
+    ("support", "481", "481", "gk cet4 cet6 ky ielts", "d:supported/p:supported"),
+    ("unsupported", "19008", "19008", "", ""),
+    ("connect", "1636", "1636", "zk gk cet4 cet6 ky toefl", ""),
+    ("disconnect", "8173", "8173", "toefl", ""),
 ]
 
 
@@ -78,13 +86,17 @@ class PrefixRankTest(unittest.TestCase):
             self.lex, self.ann.store, LEVELS[level])
         return ann.is_hard(Word(word, word, 0, len(word)), entry)[0]
 
-    def test_audited_compositional_derivations_use_root_rank(self):
+    def test_compositional_derivations_use_root_rank(self):
         cases = (
             ("unused", 87),
             ("invalid", 2100),
             ("disable", 295),
             ("incorrect", 1580),
             ("injustice", 1287),
+            ("rename", 271),
+            ("reload", 2212),
+            ("unsupported", 481),
+            ("disconnect", 1636),
         )
         for word, expected_rank in cases:
             with self.subTest(word=word):

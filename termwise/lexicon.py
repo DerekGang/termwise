@@ -11,15 +11,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional, Protocol
 
-# 已人工核对、语义确实可由词根推导的词。不能仅凭字符串前缀推断派生关系：
-# 例如 recurrent 不是 re + current，insure 也不是 in + sure。
-_COMPOSITIONAL_ROOTS = {
-    "unused": "use",
-    "invalid": "valid",
-    "disable": "able",
-    "incorrect": "correct",
-    "injustice": "justice",
-}
+# 去掉后词根仍成词、意思基本可推的前缀。
+_PREFIXES = ("non", "un", "re", "dis", "mis", "in", "im")
+# 已核对释义的例外。仅凭拼写拆分会把 recurrent 借成 current，把 insure 借成 sure。
+_NON_COMPOSITIONAL = frozenset({
+    "disappoint", "indies", "infancy", "insure", "inversion",
+    "recite", "recollect", "recurrent", "revery",
+})
 
 # ECDICT exchange 字段里表示「本词的变形」的类型码：
 # p 过去式, d 过去分词, i 现在分词, 3 第三人称单数, s 复数, r 比较级, t 最高级
@@ -137,13 +135,17 @@ class EcdictLexicon:
         ).fetchone()
 
     def _derived_rank(self, word: str, rank: int) -> int:
-        expected_root = _COMPOSITIONAL_ROOTS.get(word)
-        if not expected_root:
+        if word in _NON_COMPOSITIONAL:
             return rank
-        root = self.lemma(expected_root)
-        row = self._get(root)
-        if row and row[3] and (not rank or row[3] < rank):
-            return row[3]
+        row = self._get(word)
+        if row and "gre" in (row[4] or "").split():
+            return rank
+        for p in _PREFIXES:
+            root = word[len(p):]
+            if word.startswith(p) and len(root) >= 4:
+                row = self._get(self.lemma(root)) or self._get(root)
+                if row and row[3] and (not rank or row[3] < rank):
+                    return row[3]
         return rank
 
     def _lookup_one(self, form: str) -> Optional[Entry]:
