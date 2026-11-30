@@ -37,3 +37,11 @@ test('each fenced block is protected independently', () => {
   expect(annotate('```\nephemeral\n```\nprose ephemeral\n~~~\nephemeral\n~~~\nephemeral last', dict))
     .toBe('```\nephemeral\n```\nprose ephemeral（短暂）\n~~~\nephemeral\n~~~\nephemeral last')
 })
+
+test('list-indented fences stay intact across blank lines and deeper markers', () => {
+  const fence = '```'
+  for (const indent of ['    ', '        ', '\t']) {
+    const code = `- Item\n${indent}${fence}python\n${indent}    ${fence}\n\n${indent}ephemeral inside\n${indent}${fence}\n`
+    expect(annotate(code + 'ephemeral outside.', dict)).toBe(code + 'ephemeral（短暂） outside.')
+  }
+})

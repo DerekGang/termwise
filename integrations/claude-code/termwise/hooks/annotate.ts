@@ -14,6 +14,12 @@ function mergeRanges(ranges: Range[]): Range[] {
   return merged
 }
 
+function indentationColumns(indent: string): number {
+  let column = 0
+  for (const ch of indent) column += ch === '\t' ? 4 - column % 4 : 1
+  return column
+}
+
 /** Fenced code blocks opened by at least three backticks or tildes. */
 function fencedCodeRanges(text: string): Range[] {
   const lines = text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) ?? []
@@ -22,22 +28,23 @@ function fencedCodeRanges(text: string): Range[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
     const content = line.replace(/(?:\r\n|\r|\n)$/, '')
-    const open = /^ {0,3}(`{3,}|~{3,})/.exec(content)
-    if (!open || (open[1]![0] === '`' && content.slice(open[0].length).includes('`'))) {
+    const open = /^([ \t]*)(`{3,}|~{3,})/.exec(content)
+    if (!open || (open[2]![0] === '`' && content.slice(open[0].length).includes('`'))) {
       offset += line.length
       continue
     }
-    const marker = open[1]![0]!
-    const width = open[1]!.length
+    const marker = open[2]![0]!
+    const width = open[2]!.length
+    const maxCloseIndent = Math.max(3, indentationColumns(open[1]!))
     const start = offset
     let end = text.length
     let next = offset + line.length
     for (let j = i + 1; j < lines.length; j++) {
-      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(
+      const close = /^([ \t]*)(`{3,}|~{3,})[ \t]*$/.exec(
         lines[j]!.replace(/(?:\r\n|\r|\n)$/, ''),
       )
       next += lines[j]!.length
-      if (close && close[1]![0] === marker && close[1]!.length >= width) {
+      if (close && indentationColumns(close[1]!) <= maxCloseIndent && close[2]![0] === marker && close[2]!.length >= width) {
         end = next
         i = j
         break
