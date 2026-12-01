@@ -324,10 +324,6 @@ class OnlyDictionaryWordsTest(unittest.TestCase):
             self.assertEqual(err.getvalue(), "")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TokenStorageTest(unittest.TestCase):
     """#32：文件回退登录成功后，旧钥匙串 token 不能继续覆盖新账号。"""
 
@@ -369,3 +365,7 @@ class TokenStorageTest(unittest.TestCase):
             relingo.save_token(new)
             self.assertEqual(relingo.get_token(), new)
             self.assertFalse(os.path.exists(relingo._file_preferred_path()))
+
+
+if __name__ == "__main__":
+    unittest.main()
