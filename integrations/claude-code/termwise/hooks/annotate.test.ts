@@ -28,6 +28,31 @@ test('a code span may continue across a soft line break', () => {
     .toBe('A `ephemeral\nnote` then ephemeral（短暂） outside.')
 })
 
+test('an unmatched backtick does not span into a following list item', () => {
+  // Review on #44: a stray opener in one bullet must not pair with a
+  // backtick in the next bullet; a list item starts a new block and ends
+  // the paragraph, so the continuation check must stop at the block boundary.
+  expect(annotate('- run `npm\n- ephemeral `bar` here', dict))
+    .toBe('- run `npm\n- ephemeral（短暂） `bar` here')
+})
+
+test('an unmatched backtick does not span into a following heading', () => {
+  // Review on #44: the same cross-block pairing across an ATX heading.
+  expect(annotate('Use `x\n# ephemeral title `y`', dict))
+    .toBe('Use `x\n# ephemeral（短暂） title `y`')
+})
+
+test('block boundaries stop span continuation for ordered lists and quotes', () => {
+  const cases: Array<[string, string]> = [
+    ['Run `npm\n1. ephemeral `bar`', 'Run `npm\n1. ephemeral（短暂） `bar`'],
+    ['Run `npm\n> ephemeral `bar`', 'Run `npm\n> ephemeral（短暂） `bar`'],
+    ['Run `npm\n  - ephemeral `bar`', 'Run `npm\n  - ephemeral（短暂） `bar`'],
+  ]
+  for (const [input, expected] of cases) {
+    expect(annotate(input, dict)).toBe(expected)
+  }
+})
+
 test('CRLF fenced blocks close and following prose is annotated', () => {
   expect(annotate('~~~text\r\nephemeral\r\n~~~\r\nephemeral outside.', dict))
     .toBe('~~~text\r\nephemeral\r\n~~~\r\nephemeral（短暂） outside.')

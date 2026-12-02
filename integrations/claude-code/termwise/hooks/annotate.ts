@@ -1,5 +1,10 @@
 const LINK_OR_URL = /\]\([^)]*\)|https?:\/\/\S+/g
 const WORD = /[A-Za-z][A-Za-z'-]*[A-Za-z]/g
+// Start of a Markdown block that ends the current paragraph: a bullet/ordered
+// list item, an ATX heading or a block quote. Tested against a line with its
+// leading indentation already stripped (review on #44: an unmatched backtick
+// must not pair with a backtick in a following block).
+const BLOCK_START_RE = /^(?:[-*+][ \t]+|\d+[.)][ \t]+|#{1,6}(?:[ \t]+|$)|>)/
 
 type Range = [start: number, end: number]
 
@@ -79,6 +84,11 @@ function inlineCodeRanges(text: string, fenced: Range[]): Range[] {
         let next = j + (text[j] === '\r' && text[j + 1] === '\n' ? 2 : 1)
         while (text[next] === ' ' || text[next] === '\t') next++
         if (next >= text.length || text[next] === '\r' || text[next] === '\n') break
+        // A new block (list item, heading, quote) ends the paragraph, so a
+        // code span can only continue across a soft break inside the same
+        // paragraph. Stop here and leave the opener unmatched instead of
+        // pairing it with a backtick in a later block (#44 review).
+        if (BLOCK_START_RE.test(text.slice(next))) break
       }
       if (text[j] !== '`') {
         j++
