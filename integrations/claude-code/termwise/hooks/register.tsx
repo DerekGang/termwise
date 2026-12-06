@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Turn, Word } from '../types'
 import { annotate } from './annotate'
+export { annotate } from './annotate'
 
 // Each Claude reply goes through `tw agent` (fenced code stripped, words
 // judged by Relingo with the local dictionary as fallback); the result is kept
@@ -27,9 +28,10 @@ const isInlineHidden = atom(
 )
 
 // Short gloss for inline use: the first sense after the part-of-speech or
-// field tag ("adj. 细致，一丝不苟" → "细致", "[计] 幂等" → "幂等").
+// field tags ("adj. 细致，一丝不苟" → "细致", "[计] 幂等" → "幂等",
+// "vt. & vi. 缓解" → "缓解").
 function gloss(translation: string): string {
-  const s = translation.replace(/^\s*(\[[^\]]*\]|[a-z]+\.)\s*/i, '')
+  const s = translation.replace(/^\s*(?:(?:\[[^\]]*\]|[a-z]+\.|&)\s*)+/i, '')
   return (s.split(/[，,；;]/)[0] ?? '').trim()
 }
 

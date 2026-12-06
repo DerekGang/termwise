@@ -1,5 +1,25 @@
-const LINK_OR_URL = /\]\([^)]*\)|https?:\/\/\S+/g
-const WORD = /[A-Za-z][A-Za-z'-]*[A-Za-z]/g
+// Spans never annotated outside fenced/inline code: link targets, URLs, and
+// the code noise textproc.SKIP_RE skips in tw (paths, file names, flags,
+// snake_case), so `src/mitigate/handler.ts`, `--ephemeral` and
+// `idempotent_key` are drawn unchanged.
+const LINK_OR_NOISE = new RegExp(
+  [
+    /\]\([^)]*\)/, // link target
+    /(?<![a-zA-Z0-9+.-])[0-9+.-]*[a-zA-Z][a-zA-Z0-9+.-]*:\/\/\S+/, // URL
+    /(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+/, // e-mail
+    /(?:~|\.{1,2})?\/[\w.@~/-]+/, // path /a/b ./x ~/y
+    /(?<![\w.-])[\w.-]+(?:\/[\w.@-]+)+/, // relative path src/foo.ts
+    /(?<![\w-])(?!--?[a-zA-Z])-*\b(?:[\w-]+\.[a-z]{1,4}\b)+/, // file name / domain foo.py
+    /(?<![\w-])--?[a-zA-Z][\w-]*/, // command-line flag
+    /\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b/, // snake_case
+  ].map(r => r.source).join('|'),
+  'g',
+)
+// A whole word only: not glued to identifier or path characters.
+const WORD = /(?<![\w/@$-])(?<!\w\.)[A-Za-z][A-Za-z'-]*[A-Za-z](?![\w/@-]|\.\w)/g
+// Contraction suffix, as termwise's textproc masks it: "heuristic's" is
+// looked up (and glossed) as "heuristic", "don't" as "do".
+const CONTRACTION = /(?:n't|'(?:t|s|ll|re|ve|d|m))$/i
 // Start of a Markdown block that ends the current paragraph: a bullet/ordered
 // list item, an ATX heading or a block quote. Tested against a line with its
 // leading indentation already stripped (review on #44: an unmatched backtick
@@ -115,21 +135,26 @@ function inlineCodeRanges(text: string, fenced: Range[]): Range[] {
 function skipRanges(text: string): Range[] {
   const fenced = fencedCodeRanges(text)
   const inline = inlineCodeRanges(text, fenced)
-  const links = [...text.matchAll(LINK_OR_URL)].map((m): Range => [m.index!, m.index! + m[0].length])
-  return mergeRanges([...fenced, ...inline, ...links])
+  const noise = [...text.matchAll(LINK_OR_NOISE)].map((m): Range => [m.index!, m.index! + m[0].length])
+  return mergeRanges([...fenced, ...inline, ...noise])
 }
 
-/** Like the Relingo extension: first prose occurrence only; code, link targets and URLs stay untouched. */
+/** Like the Relingo extension: first prose occurrence only; code, link targets, URLs and identifiers stay untouched. */
 export function annotate(text: string, dict: Map<string, string>): string {
   if (dict.size === 0) return text
   const seen = new Set<string>()
   const mark = (prose: string) =>
     prose.replace(WORD, w => {
-      const key = w.toLowerCase()
+      let stem = w
+      if (!dict.has(w.toLowerCase())) {
+        const c = CONTRACTION.exec(w)
+        if (c) stem = w.slice(0, c.index)
+      }
+      const key = stem.toLowerCase()
       const g = dict.get(key)
       if (!g || seen.has(key)) return w
       seen.add(key)
-      return `${w}（${g}）`
+      return `${stem}（${g}）${w.slice(stem.length)}`
     })
   let out = ''
   let last = 0
