@@ -367,6 +367,8 @@ class RelingoLexicon:
         self.mem: dict[str, Optional[Entry]] = {}
         # 内存结果的到期时刻：成功结果跟磁盘缓存一样按 TTL，回退结果到退避结束为止
         self.mem_expires: dict[str, float] = {}
+        self._negative: set[str] = set()
+        self._unknown: set[str] = set()
         self.warned: set[str] = set()
         self.stats = {"requests": 0, "cached": 0, "fallback": 0}
 
@@ -429,21 +431,35 @@ class RelingoLexicon:
             for w, (item, at) in rows.items():
                 self._remember(w, self._entry(w, json.loads(item) if item else None),
                                self._ttl_until(at, now))
+                self._unknown.discard(w)
+                if item is None:
+                    self._negative.add(w)
+                else:
+                    self._negative.discard(w)
                 self.stats["cached"] += 1
             todo = [w for w in todo if w not in rows]
         # 2) 只把本地词典认识的词发给服务端；其余词不发，视为非生词
         send = self._sendable(todo)
         for w in set(todo) - set(send):
             self._remember(w, None, float("inf"))
+            self._negative.discard(w)
         # 3) 请求服务端
         if send:
             self._fetch(send)
-        jargon = self._local_jargon([w for w in words if self.mem.get(w) is None])
+        jargon = self._local_jargon([w for w in words if w in self._negative])
         for w in words:
-            e = self.mem.get(w) or jargon.get(w)
+            e = jargon.get(w) or self.mem.get(w)
             if e:
                 out[w] = e
         return out
+
+    def was_negative(self, word: str) -> bool:
+        """Whether the most recent lookup got a successful server-side negative."""
+        return word in self._negative
+
+    def was_unknown(self, word: str) -> bool:
+        """Whether the most recent lookup failed before Relingo could decide."""
+        return word in self._unknown
 
     def _local_jargon(self, words: list[str]) -> dict[str, Entry]:
         """Relingo 不收录的计算机术语（如 idempotent）：本地无词频、无考试标签、只有 [计] 义项。
@@ -527,6 +543,11 @@ class RelingoLexicon:
             for w in chunk:
                 it = items.get(w)
                 self._remember(w, self._entry(w, it), self._ttl_until(now, now))
+                self._unknown.discard(w)
+                if it is None:
+                    self._negative.add(w)
+                else:
+                    self._negative.discard(w)
                 if cache_level:
                     rows.append((cache_level, w, json.dumps(it, ensure_ascii=False) if it else None, now))
             if rows:
@@ -544,6 +565,8 @@ class RelingoLexicon:
         until = down_until if down_until > now else self._ttl_until(now, now)
         for w in words:
             self._remember(w, local.get(w), until)
+            self._negative.discard(w)
+            self._unknown.add(w)
 
     def user_info(self) -> dict:
         return self.client.call("getUserInfo", {})
