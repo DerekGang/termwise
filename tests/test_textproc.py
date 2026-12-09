@@ -76,6 +76,11 @@ class TextprocTest(unittest.TestCase):
                          ["use", "synchronous", "asynchronous", "calls", "and", "retries"])
         self.assertEqual(norms("client/server and read/write, A/B testing"),
                          ["client", "server", "and", "read", "write", "testing"])
+        # A sentence-final period is the commonest case and must not be read as a dotted path extension (#48 review).
+        self.assertEqual(norms("The design is idempotent/stateless."),
+                         ["the", "design", "idempotent", "stateless"])
+        self.assertEqual(norms("Prefer synchronous/asynchronous."),
+                         ["prefer", "synchronous", "asynchronous"])
 
     # #47: 带代码形态（扩展名、数字、下划线/点、多段斜杠）的路径仍整段跳过。
     def test_relative_path_still_masked_when_it_looks_like_code(self):

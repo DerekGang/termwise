@@ -83,6 +83,13 @@ test('slash-juxtaposed prose words are annotated on both sides (#47)', () => {
   const d3 = new Map<string, string>([['client', '客户端'], ['server', '服务端']])
   expect(annotate('client/server and read/write.', d3))
     .toBe('client（客户端）/server（服务端） and read/write.')
+  // A sentence-final period must not be read as a dotted path extension (#48 review).
+  const d4 = new Map<string, string>([['idempotent', '幂等'], ['stateless', '无状态']])
+  expect(annotate('The design is idempotent/stateless.', d4))
+    .toBe('The design is idempotent（幂等）/stateless（无状态）.')
+  const d5 = new Map<string, string>([['synchronous', '同步'], ['asynchronous', '异步']])
+  expect(annotate('Prefer synchronous/asynchronous.', d5))
+    .toBe('Prefer synchronous（同步）/asynchronous（异步）.')
 })
 
 // #47: code-like paths (extension, digit, multiple segments) stay one noise span; a bare two-segment pure-letter

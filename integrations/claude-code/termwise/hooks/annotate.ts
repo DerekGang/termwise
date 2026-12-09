@@ -12,7 +12,7 @@ const LINK_OR_NOISE = new RegExp(
     /(?<![\w.-])(?:~|\.{1,2})?\/[\w.@~/-]+/, // path /a/b ./x ~/y
     // Relative paths that look like code (two+ slash segments, or a segment with . _ @ digit / a dotted
     // extension); a bare two-letter-word single slash (client/server) is prose and stays annotatable (#47).
-    /(?<![\w.-])(?=[\w.-]*(?:\/[\w.@-]*){2,}|[\w.-]*[._\d-]|[\w.-]*\/[\w-]*[.@\d_])[\w.-]+(?:\/[\w.@-]+)+/, // relative path src/foo.ts
+    /(?<![\w.-])(?=[\w.-]*(?:\/[\w.@-]*){2,}|[\w.-]*[._\d-]|[\w.-]*\/[\w-]*(?:[@\d_]|\.\w))[\w.-]+(?:\/[\w.@-]+)+/, // relative path src/foo.ts; a sentence-final period is not a dotted extension (#48 review)
     /(?<![\w-])(?!--?[a-zA-Z])-*\b(?:[\w-]+\.[a-z]{1,4}\b)+/, // file name / domain foo.py
     /(?<![\w-])--?[a-zA-Z][\w-]*/, // command-line flag
     /\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b/, // snake_case
