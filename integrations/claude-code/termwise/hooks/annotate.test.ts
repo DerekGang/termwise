@@ -101,6 +101,17 @@ test('code-like relative paths stay noise and bare letter paths split (#47)', ()
   expect(annotate('see src/server here', d)).toBe('see src（源码）/server（服务端） here')
 })
 
+// #48 review: letters-only npm scoped packages stay one code span (no gloss inside the name).
+test('npm scoped packages stay noise (#48 review)', () => {
+  const d = new Map<string, string>([['angular', '动画'], ['animations', '动画'], ['emotion', '风格'],
+    ['styled', '样式'], ['prisma', '数据库'], ['client', '客户端']])
+  expect(annotate('Add @angular/animations to imports.', d)).toBe('Add @angular/animations to imports.')
+  expect(annotate('Use @emotion/styled for theming.', d)).toBe('Use @emotion/styled for theming.')
+  expect(annotate('Install @prisma/client now.', d)).toBe('Install @prisma/client now.')
+  // E-mail must not match the scope rule.
+  expect(annotate('mail user@host/contact now', d)).not.toContain('@host/contact（')
+})
+
 // #47: a pure a-f 7+ letter hash-shaped word is ordinary prose (the Python SKIP_RE hash rule now requires a digit).
 test('pure letter hash-shaped words remain annotatable (#47)', () => {
   const d = new Map<string, string>([['defaced', '被篡改'], ['effaced', '抹去']])

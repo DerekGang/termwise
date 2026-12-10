@@ -94,6 +94,15 @@ class TextprocTest(unittest.TestCase):
     def test_plain_two_segment_letter_path_is_split(self):
         self.assertEqual(norms("see src/server done"), ["see", "src", "server", "done"])
 
+    # #48 review: letters-only npm scoped packages must stay masked as one code token.
+    def test_npm_scoped_package_is_masked(self):
+        for s in ("@angular/animations", "@emotion/styled", "@prisma/client",
+                  "@types/node", "@radix-ui/react-dialog"):
+            self.assertEqual(norms(f"add {s} now"), ["add", "now"], s)
+        # An e-mail must not be swallowed by the scope rule.
+        self.assertEqual(norms("mail user@host/contact now"),
+                         ["mail", "user", "host", "contact", "now"])
+
     # #47: 只由 a–f 组成、长度 >=7 的真实单词不是 commit hash；含数字的十六进制 hash 仍跳过。
     def test_pure_letter_hash_shaped_words_are_kept(self):
         self.assertEqual(norms("The page was defaced and effaced; the request acceded."),

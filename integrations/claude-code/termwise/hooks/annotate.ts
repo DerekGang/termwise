@@ -10,6 +10,9 @@ const LINK_OR_NOISE = new RegExp(
     // Absolute/home/relative-slash paths; the left boundary stops the rule at the internal slash of a prose
     // "word/word" juxtaposition (idempotent/stateless), which is not a path (#47).
     /(?<![\w.-])(?:~|\.{1,2})?\/[\w.@~/-]+/, // path /a/b ./x ~/y
+    // npm scoped package @angular/animations: a leading @ plus slash segment is a strong code signal even for
+    // letters-only scopes, which the relative-path lookahead would otherwise read as a prose pair (#48 review).
+    /(?<![\w.-])@[\w.-]+(?:\/[\w.@-]+)+/,
     // Relative paths that look like code (two+ slash segments, or a segment with . _ @ digit / a dotted
     // extension); a bare two-letter-word single slash (client/server) is prose and stays annotatable (#47).
     /(?<![\w.-])(?=[\w.-]*(?:\/[\w.@-]*){2,}|[\w.-]*[._\d-]|[\w.-]*\/[\w-]*(?:[@\d_]|\.\w))[\w.-]+(?:\/[\w.@-]+)+/, // relative path src/foo.ts; a sentence-final period is not a dotted extension (#48 review)
