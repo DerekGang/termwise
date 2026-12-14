@@ -31,7 +31,7 @@ SKIP_RE = re.compile(
                       | [\w.-]+(?:/[\w.@-]+)+       # 在这里接着跳过：$dir-old/x  $name-v2.txt
                       | (?:[\w-]+\.(?:[a-z]{1,4})\b)+ ))?
     | `[^`]*`                                # 行内代码
-    | (?<!\w)'(?=[^'\s]*[^A-Za-z'\s])[^'\s]{1,40}'  # 单引号包住的数据 'utf-8' 'a1b2c3d'；纯字母单词交给词库
+    | (?<!\w)'(?![A-Za-z]+(?:-[A-Za-z]+)*')[^'\s]{1,40}'  # 单引号包住的数据 'utf-8' 'a1b2c3d' 'user_id'；纯字母/连字符术语 'fire-and-forget' 交给词库
     | (?<=\w)(?:n't|'(?:t|s|ll|re|ve|d|m))\b # 缩写只掩后缀：heuristic's → heuristic，don't → do
     """,
     re.VERBOSE,

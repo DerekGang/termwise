@@ -25,6 +25,14 @@ class TextprocTest(unittest.TestCase):
         # Quoted data shapes stay masked.
         self.assertEqual(norms("KeyError: 'user_id' raised"), ["key", "error", "raised"])
         self.assertEqual(norms("encoding='utf-8' ephemeral"), ["encoding", "ephemeral"])
+        # Hyphenated pure-letter terms are emphasis too, even though the mask's
+        # old "contains a non-letter" lookahead treated '-' as data (#49 follow-up).
+        self.assertEqual(norms("call it 'fire-and-forget' style"),
+                         ["call", "fire", "and", "forget", "style"])
+        self.assertEqual(norms("known as 'back-pressure' approach"),
+                         ["known", "back", "pressure", "approach"])
+        # 'utf-8' stays masked because 8 breaks the letter-segment shape.
+        self.assertEqual(norms("encoding='utf-8' ephemeral"), ["encoding", "ephemeral"])
 
     def test_split_identifiers(self):
         self.assertEqual(norms("ConnectionPoolManager retry_count is-idempotent HTTPServer"),
