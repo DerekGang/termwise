@@ -65,6 +65,10 @@ ROWS = [
     ("infamous", "7661", "7661", "cet4 toefl", ""),
     ("difference", "496", "496", "", ""),
     ("indifference", "7765", "7765", "toefl", ""),
+    ("different", "400", "400", "zk gk", ""),
+    ("differently", "3133", "3133", "cet4", ""),
+    ("indifferent", "7000", "7000", "toefl", ""),
+    ("indifferently", "24432", "24432", "", ""),
     ("partially", "4379", "4379", "cet4 cet6 toefl", ""),
     ("impartially", "21833", "21833", "toefl", ""),
     ("member", "182", "182", "zk gk", ""),
@@ -147,6 +151,10 @@ class PrefixRankTest(unittest.TestCase):
             ("invaluable", 6383, "intermediate"),
             ("infamous", 7661, "intermediate"),
             ("indifference", 7765, "intermediate"),
+            ("indifferent", 7000, "intermediate"),
+            # #52 评审：indifferently 不能借 differently 的 rank 3133
+            ("indifferently", 24432, "intermediate"),
+            ("indifferently", 24432, "advanced"),
             ("impartially", 21833, "intermediate"),
             ("impartially", 21833, "advanced"),
             ("impartially", 21833, "expert"),
@@ -172,7 +180,7 @@ class PrefixRankTest(unittest.TestCase):
 
         for word in ("insurer", "insured", "insuring", "insurance", "insures"):
             self.assertTrue(_in_non_compositional_family(word), word)
-        for word in ("represses", "repression"):
+        for word in ("represses", "repression", "indifferently"):
             self.assertTrue(_in_non_compositional_family(word), word)
         # 同形开头但后缀不在白名单 / 并非词族的词不能被误伤
         for word in ("ins", "insuree", "refundable-not-a-word"):

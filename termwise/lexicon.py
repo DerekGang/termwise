@@ -19,7 +19,8 @@ _NON_COMPOSITIONAL = frozenset({
     "disappoint", "indies", "infancy", "insure", "inversion",
     "recite", "recollect", "recurrent", "revery",
     # #50：前缀 + 词根的语义推不出本词意思
-    "mischief", "invaluable", "infamous", "indifference", "impartially",
+    # indifferent 本身入表：indifferently 经 -ly 后缀分支覆盖，否则会借 differently 的 rank
+    "mischief", "invaluable", "infamous", "indifference", "indifferent", "impartially",
     "dismember", "infusion", "imposition", "dissolution", "reformer",
     "repress", "refund",
 })
