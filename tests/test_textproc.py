@@ -13,8 +13,18 @@ class TextprocTest(unittest.TestCase):
         self.assertEqual(strip_ansi("\x1b[31merror\x1b[0m \x1b]8;;http://x\x07link\x1b]8;;\x07"), "error link")
 
     def test_skip_code_noise(self):
-        s = "see https://example.com/ephemeral src/latency.rs --verbose 0xdeadbeef 1a2b3c4d v1.2.3 `mitigate` 'abc' isn't"
+        s = "see https://example.com/ephemeral src/latency.rs --verbose 0xdeadbeef 1a2b3c4d v1.2.3 `mitigate` 'utf-8' isn't"
         self.assertEqual(norms(s), ["see"])
+
+    def test_single_quoted_plain_word_is_kept(self):
+        # A single quoted plain word is emphasis, not data: it must still reach the lexicon (#49).
+        self.assertEqual(norms("Keep the handler 'idempotent' across retries."),
+                         ["keep", "the", "handler", "idempotent", "across", "retries"])
+        self.assertEqual(norms("Keep the handler ‘idempotent’ across retries."),
+                         ["keep", "the", "handler", "idempotent", "across", "retries"])
+        # Quoted data shapes stay masked.
+        self.assertEqual(norms("KeyError: 'user_id' raised"), ["key", "error", "raised"])
+        self.assertEqual(norms("encoding='utf-8' ephemeral"), ["encoding", "ephemeral"])
 
     def test_split_identifiers(self):
         self.assertEqual(norms("ConnectionPoolManager retry_count is-idempotent HTTPServer"),
