@@ -108,8 +108,12 @@ test('npm scoped packages stay noise (#48 review)', () => {
   expect(annotate('Add @angular/animations to imports.', d)).toBe('Add @angular/animations to imports.')
   expect(annotate('Use @emotion/styled for theming.', d)).toBe('Use @emotion/styled for theming.')
   expect(annotate('Install @prisma/client now.', d)).toBe('Install @prisma/client now.')
-  // E-mail must not match the scope rule.
-  expect(annotate('mail user@host/contact now', d)).not.toContain('@host/contact（')
+  // E-mail must not match the scope rule: the address stays prose, so the word after "/" is
+  // still glossed. `host` directly after "@" stays untouched (as for @mentions on main; the
+  // Python extractor splits it out of the token and keeps both words).
+  const email = new Map<string, string>([['contact', '联系']])
+  expect(annotate('mail user@host/contact now', email))
+    .toBe('mail user@host/contact（联系） now')
 })
 
 // #47: a pure a-f 7+ letter hash-shaped word is ordinary prose (the Python SKIP_RE hash rule now requires a digit).

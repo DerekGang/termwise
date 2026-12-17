@@ -99,7 +99,8 @@ class TextprocTest(unittest.TestCase):
         for s in ("@angular/animations", "@emotion/styled", "@prisma/client",
                   "@types/node", "@radix-ui/react-dialog"):
             self.assertEqual(norms(f"add {s} now"), ["add", "now"], s)
-        # An e-mail must not be swallowed by the scope rule.
+        # An e-mail must not be swallowed by the scope rule: both words stay prose here. The TS
+        # hook skips the @-glued `host` (as for @mentions on main) and glosses only `contact`.
         self.assertEqual(norms("mail user@host/contact now"),
                          ["mail", "user", "host", "contact", "now"])
 
