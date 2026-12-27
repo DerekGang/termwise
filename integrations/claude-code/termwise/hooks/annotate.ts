@@ -6,10 +6,13 @@ const LINK_OR_NOISE = new RegExp(
   [
     /\]\([^)]*\)/, // link target
     /(?<![a-zA-Z0-9+.-])[0-9+.-]*[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s\u2014\u2026\u201c\u201d\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]+/, // URL; ends at CJK text, which follows without a space
-    /(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+/, // e-mail
+    /(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+(?:[:/][\w.@~/-]*)?/, // e-mail; a glued :owner/repo or /path stays noise (#48 review)
     // Absolute/home/relative-slash paths; the left boundary stops the rule at the internal slash of a prose
     // "word/word" juxtaposition (idempotent/stateless), which is not a path (#47).
     /(?<![\w.-])(?:~|\.{1,2})?\/[\w.@~/-]+/, // path /a/b ./x ~/y
+    // Shell variable $HOME plus the path/email/file glued to it: the left boundary above cannot start at the
+    // slash after a word character, so the variable carries its continuation as one noise span (#48 review).
+    /\$\{?\w+\}?(?:(?<=\w)(?:[\w.+-]+@[\w-]+\.[\w.-]+(?:[:/][\w.@~/-]*)?|\/[\w.@~/-]*|[\w.-]+(?:\/[\w.@-]+)+|(?:[\w-]+\.[a-z]{1,4}\b)+))?/,
     // npm scoped package @angular/animations: a leading @ plus slash segment is a strong code signal even for
     // letters-only scopes, which the relative-path lookahead would otherwise read as a prose pair (#48 review).
     /(?<![\w.-])@[\w.-]+(?:\/[\w.@-]+)+/,
@@ -22,10 +25,11 @@ const LINK_OR_NOISE = new RegExp(
   ].map(r => r.source).join('|'),
   'g',
 )
-// A whole word only: not glued to identifier or path characters. A slash is deliberately not a glue character
+// A whole word only: not glued to identifier or path characters. A slash between words is not a glue character
 // here: after LINK_OR_NOISE masks real paths, a remaining "/" is a prose juxtaposition (sync/async) and both
-// sides must be annotatable, matching termwise.textproc (#47).
-const WORD = /(?<![\w@$-])(?<!\w\.)[A-Za-z][A-Za-z'-]*[A-Za-z](?![\w@-]|\.\w)/g
+// sides must be annotatable, matching termwise.textproc (#47). A slash that is not followed by a word character
+// (end of line, space, punctuation) marks a directory name like "hooks/", which stays noise (#48 review).
+const WORD = /(?<![\w@$-])(?<!\w\.)[A-Za-z][A-Za-z'-]*[A-Za-z](?![\w@-]|\.\w|\/(?!\w))/g
 // Contraction suffix, as termwise's textproc masks it: "heuristic's" is
 // looked up (and glossed) as "heuristic", "don't" as "do".
 const CONTRACTION = /(?:n't|'(?:t|s|ll|re|ve|d|m))$/i

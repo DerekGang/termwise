@@ -134,6 +134,19 @@ test('npm scoped packages stay noise (#48 review)', () => {
     .toBe('mail user@host/contact（联系） now')
 })
 
+// #48 review: paths glued to shell variables / e-mail hosts stay noise, and a directory name like "latency/"
+// is not annotated (main parity).
+test('variable/email glued paths and directory names stay noise (#48 review)', () => {
+  const d = new Map<string, string>([['latency', '延迟'], ['mitigate', '缓解'], ['directory', '目录'],
+    ['hooks', '钩子']])
+  expect(annotate('see $HOME/latency done', d)).toBe('see $HOME/latency done')
+  expect(annotate('clone git@github.com:latency/mitigate', d))
+    .toBe('clone git@github.com:latency/mitigate')
+  expect(annotate('mail me@example.com/latency', d)).toBe('mail me@example.com/latency')
+  expect(annotate('the latency/ directory', d)).toBe('the latency/ directory（目录）')
+  expect(annotate('the hooks/ directory', d)).toBe('the hooks/ directory（目录）')
+})
+
 // #47: a pure a-f 7+ letter hash-shaped word is ordinary prose (the Python SKIP_RE hash rule now requires a digit).
 test('pure letter hash-shaped words remain annotatable (#47)', () => {
   const d = new Map<string, string>([['defaced', '被篡改'], ['effaced', '抹去']])

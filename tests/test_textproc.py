@@ -157,6 +157,11 @@ class TextprocTest(unittest.TestCase):
         self.assertEqual(norms("mail user@host/contact now"),
                          ["mail", "user", "host", "contact", "now"])
 
+    # #48 review: paths glued to shell variables or e-mail hosts stay masked as one noise span, like main.
+    def test_variable_and_email_glued_paths_are_masked(self):
+        for s in ("$HOME/latency", "git@github.com:latency/mitigate", "me@example.com/latency"):
+            self.assertEqual(norms(f"see {s} done"), ["see", "done"], s)
+
     # #47: 只由 a–f 组成、长度 >=7 的真实单词不是 commit hash；含数字的十六进制 hash 仍跳过。
     def test_pure_letter_hash_shaped_words_are_kept(self):
         self.assertEqual(norms("The page was defaced and effaced; the request acceded."),
