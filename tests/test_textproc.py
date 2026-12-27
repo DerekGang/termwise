@@ -24,13 +24,17 @@ class TextprocTest(unittest.TestCase):
                          ["keep", "the", "handler", "idempotent", "across", "retries"])
         # Quoted data shapes stay masked.
         self.assertEqual(norms("KeyError: 'user_id' raised"), ["key", "error", "raised"])
-        self.assertEqual(norms("encoding='utf-8' ephemeral"), ["encoding", "ephemeral"])
         # Hyphenated pure-letter terms are emphasis too, even though the mask's
         # old "contains a non-letter" lookahead treated '-' as data (#49 follow-up).
         self.assertEqual(norms("call it 'fire-and-forget' style"),
                          ["call", "fire", "and", "forget", "style"])
         self.assertEqual(norms("known as 'back-pressure' approach"),
                          ["known", "back", "pressure", "approach"])
+        # Curly quotes with punctuation or CJK inside must not be masked as single-quoted data.
+        self.assertEqual(norms("‘ephemeral状态’会丢"), ["ephemeral"])
+        self.assertEqual(norms("这叫做：‘采用ephemeral存储’"), ["ephemeral"])
+        self.assertEqual(norms("called ‘ephemeral,’ and ‘idempotent.’"),
+                         ["called", "ephemeral", "and", "idempotent"])
         # 'utf-8' stays masked because 8 breaks the letter-segment shape.
         self.assertEqual(norms("encoding='utf-8' ephemeral"), ["encoding", "ephemeral"])
 
