@@ -11,6 +11,10 @@ def norms(s):
 class TextprocTest(unittest.TestCase):
     def test_strip_ansi(self):
         self.assertEqual(strip_ansi("\x1b[31merror\x1b[0m \x1b]8;;http://x\x07link\x1b]8;;\x07"), "error link")
+        # tput sgr0 在 xterm 下输出 ESC ( B（带中间字节的序列），不能和后面的词粘在一起（#56）
+        self.assertEqual(strip_ansi("\x1b[1mNote:\x1b(B\x1b[mlatency is ephemeral"), "Note:latency is ephemeral")
+        self.assertEqual(strip_ansi("\x1b)0stale"), "stale")
+        self.assertEqual(norms(strip_ansi("\x1b(Bstale lock")), ["stale", "lock"])
 
     def test_skip_code_noise(self):
         s = "see https://example.com/ephemeral src/latency.rs --verbose 0xdeadbeef 1a2b3c4d v1.2.3 `mitigate` 'abc' isn't"

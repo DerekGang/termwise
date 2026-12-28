@@ -3,10 +3,11 @@
 import re
 from dataclasses import dataclass
 
-# CSI（颜色、光标）、OSC（标题、超链接、shell integration 标记）、其他两字节 ESC 序列
+# CSI（颜色、光标）、OSC（标题、超链接、shell integration 标记）、带中间字节的 ESC 序列（ESC ( B）、其他两字节 ESC 序列
 ANSI_RE = re.compile(
     r"\x1b\[[0-?]*[ -/]*[@-~]"
     r"|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)"
+    r"|\x1b[ -/]+[0-~]"
     r"|\x1b[@-Z\\-_]"
 )
 
