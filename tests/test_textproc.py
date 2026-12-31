@@ -15,6 +15,11 @@ class TextprocTest(unittest.TestCase):
         self.assertEqual(strip_ansi("\x1b[1mNote:\x1b(B\x1b[mlatency is ephemeral"), "Note:latency is ephemeral")
         self.assertEqual(strip_ansi("\x1b)0stale"), "stale")
         self.assertEqual(norms(strip_ansi("\x1b(Bstale lock")), ["stale", "lock"])
+        # 其他常见 ESC 序列：ESC c（tput rs1）、APC（kitty 图片协议应答）、DCS、两字节 ESC 7/8/=/ >（tput sc/rc/smkx/rmkx）
+        self.assertEqual(norms(strip_ansi("\x1bcstale lock")), ["stale", "lock"])
+        self.assertEqual(norms(strip_ansi("\x1b_Gi=1;OK\x1b\\stale lock")), ["stale", "lock"])
+        self.assertEqual(norms(strip_ansi("\x1bP1$r0m\x1b\\stale lock")), ["stale", "lock"])
+        self.assertEqual(strip_ansi("\x1b7stale\x1b8 \x1b=lock\x1b>"), "stale lock")
 
     def test_skip_code_noise(self):
         s = "see https://example.com/ephemeral src/latency.rs --verbose 0xdeadbeef 1a2b3c4d v1.2.3 `mitigate` 'abc' isn't"
