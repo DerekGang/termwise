@@ -19,21 +19,23 @@ SKIP_RE = re.compile(
     r"""
       (?<![a-zA-Z0-9+.-])[0-9+.-]*           # URL：scheme 前紧贴的符号和数字一并跳过（diff 里的 +https://）
           [a-zA-Z][a-zA-Z0-9+.-]*://\S+
-    | (?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+   # 邮箱
-    | (?:~|\.{1,2})?/[\w.@~/-]*              # 路径 /a/b ./x ~/y
-    | (?<![\w.-])[\w.-]+(?:/[\w.@-]+)+       # 相对路径 src/foo.ts
+    | (?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+(?:[:/][\w.@~/-]*)?  # 邮箱；紧跟的 :owner/repo、/path 一并跳过（#48 review）
+    | (?<![\w.-])(?:~|\.{1,2})?/[\w.@~/-]*              # 路径 /a/b ./x ~/y；左边界排除 word/word 里的内部斜杠（#47）
+    | (?<![\w.-])@[\w.-]+(?:/[\w.@-]+)+     # npm scope @angular/animations（纯字母 scope 也要整体掩）
+    | (?<![\w.-])(?=[\w.-]*(?:/[\w.@-]*){2,}|[\w.-]*[._\d-]|[\w.-]*/[\w-]*(?:[@\d_]|\.\w))[\w.-]+(?:/[\w.@-]+)+  # 相对路径 src/foo.ts；纯字母单斜杠的 word/word 是正文并列（#47）；句末句号不算扩展名（#48 review）
     | (?<![\w-])(?!--?[a-zA-Z])-*            # 文件名 / 域名 foo.py；开头像 flag 的（-o.txt）留给下一条
           \b(?:[\w-]+\.(?:[a-z]{1,4})\b)+    # 后面紧跟的段接着跳过：pool.sks-keyservers.net
     | (?<![\w-])--?[a-zA-Z][\w-]*            # 命令行 flag
     | \b0x[0-9a-fA-F]+\b                     # 十六进制
-    | \b[0-9a-f]{7,}\b                       # commit hash 等
+    | \b(?=[a-f]*\d)[0-9a-f]{7,}\b           # commit hash 等：至少含一位数字，纯 a–f 单词（defaced）不掩（#47）
     | \bv?\d+(?:\.\d+)+\S*                   # 版本号
     | \$\{?\w+\}?                            # 变量 $HOME ${FOO}
           (?:(?<=\w)(?: [\w.+-]+@[\w-]+\.[\w.-]+    # 变量名后面紧跟的邮箱、路径、文件名不在左边界上，
-                      | [\w.-]+(?:/[\w.@-]+)+       # 在这里接着跳过：$dir-old/x  $name-v2.txt
+                      | /[\w.@~/-]*                 # 在这里接着跳过：$HOME/latency  $dir-old/x  $name-v2.txt
+                      | [\w.-]+(?:/[\w.@-]+)+
                       | (?:[\w-]+\.(?:[a-z]{1,4})\b)+ ))?
     | `[^`]*`                                # 行内代码
-    | (?<!\w)'[^'\s]{1,40}'                 # 单引号包住的数据 'abc'
+    | (?<!\w)'(?![A-Za-z]+(?:-[A-Za-z]+)*')[^'\s]{1,40}'  # 单引号包住的数据 'utf-8' 'a1b2c3d' 'user_id'；纯字母/连字符术语 'fire-and-forget' 交给词库
     | (?<=\w)(?:n't|'(?:t|s|ll|re|ve|d|m))\b # 缩写只掩后缀：heuristic's → heuristic，don't → do
     """,
     re.VERBOSE,
@@ -80,7 +82,8 @@ def _mask(text: str) -> str:
 
 def extract_words(text: str, min_len: int = 3) -> list[Word]:
     """从一行（已去 ANSI）文本里取出待查的英文词，含拆分后的标识符子词。"""
-    # 弯引号 ’ 归一为 '（等长替换，偏移不变），让 don’t、heuristic’s 与直引号走同一套规则
+    # 弯引号 ’ 归一为 '（等长替换，偏移不变），让 don’t、heuristic’s 与直引号走同一套规则；
+    # 左弯引号 ‘ 不归一，否则 ‘ephemeral状态’ 这类弯引号内容会被当成单引号数据整段掩掉
     masked = _mask(text.replace("\u2019", "'"))
     out: list[Word] = []
     for m in TOKEN_RE.finditer(masked):
