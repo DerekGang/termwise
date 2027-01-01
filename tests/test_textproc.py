@@ -21,6 +21,10 @@ class TextprocTest(unittest.TestCase):
         self.assertEqual(norms(strip_ansi("\x1bP1$r0m\x1b\\stale lock")), ["stale", "lock"])
         self.assertEqual(strip_ansi("\x1b7stale\x1b8 \x1b=lock\x1b>"), "stale lock")
 
+    def test_charset_shifts_do_not_split_words(self):
+        self.assertEqual(norms(strip_ansi("\x1b[1mcon\x1b[m\x0ftention")), ["contention"])
+        self.assertEqual(strip_ansi("sta\x0ele\x0f\tlock"), "stale\tlock")
+
     def test_skip_code_noise(self):
         s = "see https://example.com/ephemeral src/latency.rs --verbose 0xdeadbeef 1a2b3c4d v1.2.3 `mitigate` 'utf-8' isn't"
         self.assertEqual(norms(s), ["see"])
